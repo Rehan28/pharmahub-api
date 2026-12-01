@@ -1,20 +1,18 @@
 import { createApp } from './app.js';
+import { readPort } from './config.js';
 
-const DEFAULT_PORT = 3000;
-
-function readPort(): number {
-  const raw = process.env.PORT;
-  if (raw === undefined || raw === '') {
-    return DEFAULT_PORT;
+function loadPort(): number {
+  try {
+    return readPort();
+  } catch (error) {
+    // A bad .env value is a user mistake, not a crash: print one clear line, no stack trace.
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Invalid configuration: ${message}`);
+    process.exit(1);
   }
-  const port = Number(raw);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`PORT must be an integer between 1 and 65535, got "${raw}"`);
-  }
-  return port;
 }
 
-const port = readPort();
+const port = loadPort();
 const server = createApp().listen(port);
 
 server.on('listening', () => {
