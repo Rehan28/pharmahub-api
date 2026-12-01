@@ -24,6 +24,7 @@ Check it's running: `curl http://localhost:3000/health` returns `{"status":"ok"}
 | `pnpm dev`          | Start the API and reload on file changes              |
 | `pnpm typecheck`    | Type-check with the TypeScript compiler               |
 | `pnpm lint`         | Lint with ESLint (`pnpm lint:fix` to auto-fix)        |
+| `pnpm test`         | Run the tests once with Vitest                        |
 | `pnpm format:check` | Check formatting with Prettier (`pnpm format` to fix) |
 | `pnpm build`        | Compile to `dist/`                                    |
 | `pnpm start`        | Run the compiled build                                |
