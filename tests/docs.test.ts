@@ -9,13 +9,25 @@ import { describe, expect, it } from 'vitest';
 const backlog = readFileSync(new URL('../docs/backlog.md', import.meta.url), 'utf8');
 const scope = readFileSync(new URL('../docs/scope.md', import.meta.url), 'utf8');
 
-/** Splits the backlog into one chunk per "### US-NN ..." story. */
-function stories(): { id: string; body: string }[] {
+/**
+ * Splits the backlog into one chunk per "### " heading. Every level-3 heading is
+ * treated as a story, so a mistyped one ("### US 07") fails the tests instead of
+ * being skipped.
+ */
+function stories(): { heading: string; id: string; body: string }[] {
   return backlog
     .split(/^### /m)
     .slice(1)
-    .filter((chunk) => chunk.startsWith('US-'))
-    .map((chunk) => ({ id: chunk.split(/\s/, 1)[0] ?? '', body: chunk }));
+    .map((chunk) => {
+      const heading = chunk.split(/\r?\n/, 1)[0] ?? '';
+      return { heading, id: heading.split(' ', 1)[0] ?? '', body: chunk };
+    });
+}
+
+/** The story count the backlog's own summary table claims ("**26 stories**"). */
+function declaredStoryCount(): number {
+  const match = /\*\*(\d+) stories\*\*/.exec(backlog);
+  return match?.[1] === undefined ? Number.NaN : Number(match[1]);
 }
 
 function section(markdown: string, heading: string): string {
@@ -35,15 +47,24 @@ describe('docs/backlog.md', () => {
     expect(all.length).toBeLessThanOrEqual(30);
   });
 
+  it('uses "### US-NN Title" for every story heading', () => {
+    const malformed = all.map((story) => story.heading).filter((h) => !/^US-\d{2} \S/.test(h));
+    expect(malformed).toEqual([]);
+  });
+
+  it('numbers stories US-01, US-02, ... with no gaps', () => {
+    const expected = all.map((_story, index) => `US-${String(index + 1).padStart(2, '0')}`);
+    expect(all.map((story) => story.id)).toEqual(expected);
+  });
+
+  it('has as many stories as the summary table says', () => {
+    expect(all.length).toBe(declaredStoryCount());
+  });
+
   it('covers all 6 epics', () => {
     for (const epic of ['Auth', 'Catalog', 'Inventory', 'Retail orders', 'Wholesale', 'Admin']) {
       expect(backlog).toMatch(new RegExp(`^## E\\d ${epic}$`, 'm'));
     }
-  });
-
-  it('has unique story ids', () => {
-    const ids = all.map((story) => story.id);
-    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it.each(all.map((story) => [story.id, story.body] as const))(
