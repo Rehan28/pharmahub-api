@@ -1,0 +1,2 @@
+# Store every text file with LF endings so Prettier and CI agree on Windows.
+* text=auto eol=lf
