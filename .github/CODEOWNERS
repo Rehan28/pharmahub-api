@@ -1,0 +1,7 @@
+# Code owners are asked to review every PR that touches their paths.
+# The last matching line wins.
+
+# TODO(PHARM-101): replace @Rehan28 with Nadia's GitHub username once she is a
+# collaborator on this repo. GitHub ignores owners who can't access the repo.
+# Intended rule:  *  @<nadia-github-username>
+*           @Rehan28

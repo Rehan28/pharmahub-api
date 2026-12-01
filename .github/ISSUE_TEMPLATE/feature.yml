@@ -1,0 +1,61 @@
+name: Feature / user story
+description: A new capability or user story for PharmaHub
+title: 'PHARM-XXX: '
+labels: []
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: Who wants what, and why?
+      placeholder: As a <role>, I want <capability>, so that <benefit>.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: At least two Given / When / Then scenarios that QA can test.
+      placeholder: |
+        1. Given ...
+           When ...
+           Then ...
+        2. Given ...
+           When ...
+           Then ...
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: MoSCoW priority
+      options:
+        - Must have
+        - Should have
+        - Could have
+        - Won't have (this release)
+    validations:
+      required: true
+  - type: dropdown
+    id: points
+    attributes:
+      label: Story points
+      options: ['1', '2', '3', '5', '8', '13']
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - backend
+        - frontend
+        - devops
+        - test
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Dependencies and notes
+      description: Other tickets this depends on, open questions, links.
