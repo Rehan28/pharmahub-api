@@ -1,18 +1,5 @@
 import { createApp } from './app.js';
-
-const DEFAULT_PORT = 3000;
-
-function readPort(): number {
-  const raw = process.env.PORT;
-  if (raw === undefined || raw === '') {
-    return DEFAULT_PORT;
-  }
-  const port = Number(raw);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`PORT must be an integer between 1 and 65535, got "${raw}"`);
-  }
-  return port;
-}
+import { readPort } from './config.js';
 
 const port = readPort();
 const server = createApp().listen(port);
