@@ -20,21 +20,21 @@ seller. See `docs/scope.md` for what's in and out of scope and `docs/backlog.md`
 
 ## Commands
 
-| Command                             | Does                                                              |
-| ----------------------------------- | ----------------------------------------------------------------- |
-| `pnpm install`                      | Install dependencies. CI uses `--frozen-lockfile`.                |
-| `pnpm dev`                          | Run `src/server.ts` with reload on save. Loads `.env` if present. |
-| `pnpm typecheck`                    | `tsc --noEmit`. Must pass before every commit.                    |
-| `pnpm lint` / `pnpm lint:fix`       | ESLint. Must pass before every commit.                            |
-| `pnpm format` / `pnpm format:check` | Prettier. CI runs the check.                                      |
-| `pnpm build` / `pnpm start`         | Compile to `dist/` and run it.                                    |
+| Command                             | Does                                                             |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `pnpm install`                      | Install dependencies. CI uses `--frozen-lockfile`.               |
+| `pnpm dev`                          | Run `src/index.ts` with reload on save. Loads `.env` if present. |
+| `pnpm typecheck`                    | `tsc --noEmit`. Must pass before every commit.                   |
+| `pnpm lint` / `pnpm lint:fix`       | ESLint. Must pass before every commit.                           |
+| `pnpm format` / `pnpm format:check` | Prettier. CI runs the check.                                     |
+| `pnpm build` / `pnpm start`         | Compile to `dist/` and run it.                                   |
 
 Before saying work is done, run `pnpm typecheck && pnpm lint && pnpm format:check` and report the result.
 
 ## Layout
 
 ```
-src/        application code (app.ts builds the app, server.ts starts it)
+src/        application code (app.ts builds the app, index.ts starts it, config.ts reads env)
 prisma/     Prisma schema and migrations (PHARM-102)
 tests/      automated tests (PHARM-106)
 docs/       scope, backlog, sprint plans, ERD
