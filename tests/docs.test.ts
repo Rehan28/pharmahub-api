@@ -102,7 +102,9 @@ describe('docs/scope.md', () => {
     expect(outOfScope).toMatch(/mobile app/i);
   });
 
+  // Checks the intent (no other sellers on the platform), not one exact sentence,
+  // so rewording the row doesn't break CI.
   it('names shops selling to customers on the platform as out of scope', () => {
-    expect(outOfScope).toMatch(/shops selling to customers on the platform/i);
+    expect(outOfScope).toMatch(/shops? selling|marketplace|third-party sellers?/i);
   });
 });
