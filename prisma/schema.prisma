@@ -28,7 +28,9 @@ model User {
   /// Random UUID, so ids can't be guessed by counting (helps against IDOR).
   id           String   @id @default(uuid()) @db.Uuid
   name         String
-  /// Always stored lowercase by the app, so "A@x.com" and "a@x.com" can't both exist.
+  /// Lowercase only: write it through normalizeEmail() (src/lib/email.ts). The database
+  /// enforces it with CHECK (email = lower(email)), added by hand in migration
+  /// users_email_lowercase (Prisma can't express CHECK constraints in the schema).
   email        String   @unique
   /// Optional. Unique when set; Postgres allows many rows with NULL in a unique column.
   phone        String?  @unique

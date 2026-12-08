@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { ConfigError, emptyAsMissing } from '../src/config/env.js';
 import type { Env } from '../src/config/env.js';
+import { normalizeEmail } from '../src/lib/email.js';
 import { MAX_PASSWORD_BYTES, passwordByteLength } from '../src/lib/password.js';
 
 export const MIN_SEED_PASSWORD_LENGTH = 12;
@@ -22,8 +23,7 @@ const seedSchema = z.object({
     emptyAsMissing,
     z
       .string({ error: 'SEED_SUPER_ADMIN_EMAIL is required (see .env.example)' })
-      .trim()
-      .toLowerCase()
+      .transform(normalizeEmail)
       .pipe(z.email({ error: 'SEED_SUPER_ADMIN_EMAIL must be a valid email address' })),
   ),
   // Messages never repeat the password itself.
