@@ -20,6 +20,24 @@ jobs:
     name: ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    # A throwaway Postgres for this job only. It lives on the runner, is reachable only from this
+    # job, and is deleted when the job ends, so these credentials protect nothing.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pharmahub
+          POSTGRES_PASSWORD: ci-throwaway-password
+          POSTGRES_DB: pharmahub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pharmahub -d pharmahub"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
     steps:
       - uses: actions/checkout@v5
 
@@ -36,3 +54,35 @@ jobs:
       - run: pnpm test
       - run: pnpm format:check
       - run: pnpm build
+
+      # The database steps below get DATABASE_URL; the unit tests above deliberately don't.
+
+      - name: Apply migrations to a fresh database (the release command)
+        run: pnpm db:deploy
+        env:
+          DATABASE_URL: postgresql://pharmahub:ci-throwaway-password@localhost:5432/pharmahub
+
+      - name: Check the schema has a migration for every change
+        # Exit code 2 means schema.prisma describes something no migration creates.
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+        env:
+          DATABASE_URL: postgresql://pharmahub:ci-throwaway-password@localhost:5432/pharmahub
+
+      - name: Generate a seed password for this run
+        # A fresh random value per run, masked in the log. The seed rejects the public example value.
+        run: |
+          password="$(openssl rand -base64 24)"
+          echo "::add-mask::$password"
+          echo "SEED_SUPER_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Seed twice, then check there is exactly one super admin
+        env:
+          DATABASE_URL: postgresql://pharmahub:ci-throwaway-password@localhost:5432/pharmahub
+          SEED_SUPER_ADMIN_EMAIL: superadmin@pharmahub.local
+          PGPASSWORD: ci-throwaway-password
+        run: |
+          pnpm db:seed
+          pnpm db:seed
+          count="$(psql -h localhost -U pharmahub -d pharmahub -tAc "SELECT count(*) FROM users WHERE role = 'super_admin'")"
+          echo "super admins: $count"
+          test "$count" = "1"
