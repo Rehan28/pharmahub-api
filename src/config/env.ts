@@ -14,8 +14,11 @@ export class ConfigError extends Error {
   }
 }
 
-/** A variable set to "" in .env means "not set", so defaults and "is required" apply. */
-const emptyAsMissing = (value: unknown): unknown => (value === '' ? undefined : value);
+/**
+ * A variable set to "" in .env means "not set", so defaults and "is required" apply.
+ * Exported so prisma/seed-config.ts treats its variables the same way.
+ */
+export const emptyAsMissing = (value: unknown): unknown => (value === '' ? undefined : value);
 
 function isPostgresUrl(value: string): boolean {
   try {

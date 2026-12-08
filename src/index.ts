@@ -6,6 +6,7 @@ import {
   connectionErrorReason,
   describeDatabaseTarget,
   disconnectPrisma,
+  initPrisma,
 } from './lib/prisma.js';
 
 function loadConfig(): Env {
@@ -24,6 +25,7 @@ function loadConfig(): Env {
 }
 
 const { port, databaseUrl } = loadConfig();
+initPrisma(databaseUrl);
 
 try {
   await checkDatabaseConnection();

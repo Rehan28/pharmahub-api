@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ConfigError } from '../src/config/env.js';
+import { ConfigError, emptyAsMissing } from '../src/config/env.js';
 import type { Env } from '../src/config/env.js';
 import { MAX_PASSWORD_BYTES, passwordByteLength } from '../src/lib/password.js';
 
@@ -16,8 +16,6 @@ export const EXAMPLE_SEED_PASSWORD = 'change-me-local-only';
 
 /** Hosts that mean "this machine". The seed refuses any other host unless SEED_ALLOW_REMOTE=true. */
 const LOCAL_DATABASE_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-const emptyAsMissing = (value: unknown): unknown => (value === '' ? undefined : value);
 
 const seedSchema = z.object({
   SEED_SUPER_ADMIN_EMAIL: z.preprocess(

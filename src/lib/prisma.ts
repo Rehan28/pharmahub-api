@@ -1,6 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 
-import { loadEnv } from '../config/env.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 /**
@@ -13,17 +12,26 @@ export const DB_CONNECT_TIMEOUT_MS = 5_000;
 let prisma: PrismaClient | undefined;
 
 /**
- * The app's single PrismaClient. Each client owns a connection pool, so creating one
- * per request would quickly use up Postgres connections. Created on first use (not at
- * import time) so a bad DATABASE_URL is reported by startup's clear config error.
+ * Creates the app's single PrismaClient. Call it once at startup with the validated
+ * config (src/index.ts, prisma/seed.ts); this module never reads env itself, so config
+ * is read and validated in one place (src/config/env.ts). Each client owns a connection
+ * pool, so creating one per request would quickly use up Postgres connections.
  */
-export function getPrisma(): PrismaClient {
+export function initPrisma(databaseUrl: string): PrismaClient {
   prisma ??= new PrismaClient({
     adapter: new PrismaPg({
-      connectionString: loadEnv().databaseUrl,
+      connectionString: databaseUrl,
       connectionTimeoutMillis: DB_CONNECT_TIMEOUT_MS,
     }),
   });
+  return prisma;
+}
+
+/** The client created by initPrisma(). Throws if startup hasn't called initPrisma() yet. */
+export function getPrisma(): PrismaClient {
+  if (prisma === undefined) {
+    throw new Error('getPrisma() was called before initPrisma(databaseUrl); call it at startup');
+  }
   return prisma;
 }
 

@@ -1,6 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectionErrorReason, describeDatabaseTarget } from '../../src/lib/prisma.js';
+import {
+  connectionErrorReason,
+  describeDatabaseTarget,
+  disconnectPrisma,
+  getPrisma,
+  initPrisma,
+} from '../../src/lib/prisma.js';
+
+describe('initPrisma / getPrisma', () => {
+  // Creating a PrismaClient doesn't connect; nothing here needs a database.
+  const url = 'postgresql://u:p@127.0.0.1:1/pharmahub';
+
+  it('refuses to hand out a client before startup has created one', async () => {
+    await disconnectPrisma();
+    expect(() => getPrisma()).toThrow(/before initPrisma/);
+  });
+
+  it('creates one client and keeps returning that same one', async () => {
+    const first = initPrisma(url);
+
+    expect(initPrisma(url)).toBe(first);
+    expect(getPrisma()).toBe(first);
+
+    await disconnectPrisma();
+    expect(() => getPrisma()).toThrow(/before initPrisma/);
+  });
+});
 
 describe('describeDatabaseTarget', () => {
   it('shows host, port and database name', () => {

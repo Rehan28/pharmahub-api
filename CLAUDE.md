@@ -56,10 +56,10 @@ The detailed module structure arrives with PHARM-104. Update this section when i
 - **No `any`.** Use `unknown` and narrow it. Don't disable lint rules inline without a comment explaining why.
 - **Validate every request** body, query and params at the edge before using them.
 - **Errors:** never leak stack traces, SQL or internal ids in responses. Return a consistent JSON error shape (defined in PHARM-104).
-- **Config** comes from environment variables, read and validated in one place. Every new variable goes in `.env.example`.
+- **Config** comes from environment variables, read and validated in one place: `src/config/env.ts` (`loadEnv()`). Pass the validated values down (e.g. `initPrisma(config.databaseUrl)`); library code never reads `process.env`. Two deliberate exceptions, both outside the running app: `prisma.config.ts` (the Prisma CLI loads it on its own and reads only `DATABASE_URL`) and `prisma/seed-config.ts` (the seed's own `SEED_*` variables). Every new variable goes in `.env.example`.
 - **Money** is stored as integers in the smallest currency unit, never floats.
 - **Dates** are stored in UTC (`@db.Timestamptz(3)` in Prisma).
-- **Database:** use `getPrisma()` from `src/lib/prisma.ts`; never create another `PrismaClient`. Prisma names are camelCase, Postgres names snake_case (`@map` / `@@map`). Never edit a merged migration: add a new one.
+- **Database:** startup calls `initPrisma(databaseUrl)` once; everything else uses `getPrisma()` from `src/lib/prisma.ts`. Never create another `PrismaClient`. Prisma names are camelCase, Postgres names snake_case (`@map` / `@@map`). Never edit a merged migration: add a new one.
 - **Prisma version:** keep `prisma` and `@prisma/client` on the same version. Prisma's npm `latest` tag can point to a release candidate, so pin versions explicitly.
 - Logging: `console.info` / `console.warn` / `console.error` only (until a logger is added). Never log passwords, tokens, prescription files or full personal data.
 

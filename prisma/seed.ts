@@ -9,7 +9,7 @@ import {
   connectionErrorReason,
   describeDatabaseTarget,
   disconnectPrisma,
-  getPrisma,
+  initPrisma,
 } from '../src/lib/prisma.js';
 import { parseSeedEnv } from './seed-config.js';
 
@@ -19,7 +19,7 @@ async function main(): Promise<void> {
   const passwordHash = await hashPassword(seed.password);
 
   try {
-    const prisma = getPrisma();
+    const prisma = initPrisma(env.databaseUrl);
     // Only for the log line; the upsert below is what makes re-running safe.
     const existed =
       (await prisma.user.findUnique({ where: { email: seed.email }, select: { id: true } })) !==
