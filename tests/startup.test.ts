@@ -43,3 +43,23 @@ describe('startup with invalid configuration', () => {
     ]);
   }, 30_000);
 });
+
+describe('startup when the database is unreachable', () => {
+  // Port 1 on localhost has nothing listening, so the connection is refused straight away.
+  // No real database is needed, so this runs in CI too.
+  it('exits with code 1 and one line naming the host, without the password', () => {
+    const result = startWithEnv({
+      PORT: '3000',
+      DATABASE_URL: 'postgresql://pharmahub:Sup3rS3cret@127.0.0.1:1/pharmahub',
+    });
+    const stderrLines = result.stderr.trim().split(/\r?\n/);
+
+    expect(result.status).toBe(1);
+    expect(stderrLines).toHaveLength(1);
+    expect(stderrLines[0]).toMatch(
+      /^Cannot connect to the database at 127\.0\.0\.1:1\/pharmahub: .+\. Is Postgres running \(pnpm db:up\)/,
+    );
+    expect(result.stderr).not.toContain('Sup3rS3cret');
+    expect(result.stdout).not.toContain('listening');
+  }, 30_000);
+});

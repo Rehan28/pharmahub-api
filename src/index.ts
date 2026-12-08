@@ -1,6 +1,12 @@
 import { createApp } from './app.js';
 import { ConfigError, loadEnv } from './config/env.js';
 import type { Env } from './config/env.js';
+import {
+  checkDatabaseConnection,
+  connectionErrorReason,
+  describeDatabaseTarget,
+  disconnectPrisma,
+} from './lib/prisma.js';
 
 function loadConfig(): Env {
   try {
@@ -17,7 +23,19 @@ function loadConfig(): Env {
   }
 }
 
-const { port } = loadConfig();
+const { port, databaseUrl } = loadConfig();
+
+try {
+  await checkDatabaseConnection();
+} catch (error) {
+  // Never print DATABASE_URL itself: it contains the password.
+  console.error(
+    `Cannot connect to the database at ${describeDatabaseTarget(databaseUrl)}: ${connectionErrorReason(error)}. ` +
+      'Is Postgres running (pnpm db:up) and does DATABASE_URL match .env?',
+  );
+  await disconnectPrisma();
+  process.exit(1);
+}
 
 const server = createApp().listen(port);
 
@@ -37,7 +55,7 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 function shutdown(signal: NodeJS.Signals): void {
   console.info(`${signal} received, shutting down`);
   server.close(() => {
-    process.exit(0);
+    void disconnectPrisma().finally(() => process.exit(0));
   });
 }
 
