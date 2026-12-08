@@ -15,7 +15,7 @@ import { parseSeedEnv } from './seed-config.js';
 
 async function main(): Promise<void> {
   const env = loadEnv(); // also loads .env into process.env
-  const seed = parseSeedEnv(process.env, env.nodeEnv);
+  const seed = parseSeedEnv(process.env, env);
   const passwordHash = await hashPassword(seed.password);
 
   try {

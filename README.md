@@ -22,7 +22,9 @@ REST API for **PharmaHub**, an online pharmacy for consumers (B2C) and businesse
    cp .env.example .env
    ```
 
-   Then set your own `SEED_SUPER_ADMIN_PASSWORD` (12+ characters). If port 5432 or 8080 is already
+   Then set your own `SEED_SUPER_ADMIN_PASSWORD` (12+ characters). The seed refuses the example
+   value, because it's public, and only seeds a database on this machine unless you set
+   `SEED_ALLOW_REMOTE=true`. If port 5432 or 8080 is already
    in use on your machine (for example by a locally installed Postgres), change `POSTGRES_PORT` /
    `ADMINER_PORT`, and use the same Postgres port in `DATABASE_URL`.
 
