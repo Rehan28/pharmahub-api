@@ -48,6 +48,13 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # tests/docker-compose.test.ts runs the runner's `docker compose`, whose version can differ
+      # from yours. Printing it makes a version-related failure easy to spot in the log.
+      - name: Show Docker and Compose versions
+        run: |
+          docker --version
+          docker compose version
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
