@@ -29,6 +29,10 @@ seller. See `docs/scope.md` for what's in and out of scope and `docs/backlog.md`
 | `pnpm test`                         | Vitest + Supertest, once (`vitest run`). CI runs it.             |
 | `pnpm format` / `pnpm format:check` | Prettier. CI runs the check.                                     |
 | `pnpm build` / `pnpm start`         | Compile to `dist/` and run it.                                   |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres, Redis, Adminer in Docker (data is kept).  |
+| `pnpm db:migrate`                   | `prisma migrate dev`: create and apply migrations locally.       |
+| `pnpm db:seed`                      | Upsert the local super admin from `SEED_SUPER_ADMIN_*`.          |
+| `pnpm db:studio`                    | Prisma Studio.                                                   |
 
 Before saying work is done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` and report the result.
 
@@ -36,7 +40,9 @@ Before saying work is done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 
 ```
 src/        application code (app.ts builds the app, index.ts starts it, config/env.ts loads and validates env)
-prisma/     Prisma schema and migrations (PHARM-102)
+src/lib/    shared helpers: prisma.ts (the single PrismaClient), password.ts (bcrypt hashing)
+src/generated/  Prisma client, built by `prisma generate` on install. Gitignored: never edit or commit
+prisma/     schema.prisma, migrations/ (committed), seed.ts; config in prisma.config.ts at the root
 tests/      automated tests: Vitest + Supertest (runner added in PHARM-101; RBAC tests in PHARM-106)
 docs/       scope, backlog, sprint plans, ERD
 .github/    CI workflow, PR and issue templates, CODEOWNERS
@@ -52,7 +58,9 @@ The detailed module structure arrives with PHARM-104. Update this section when i
 - **Errors:** never leak stack traces, SQL or internal ids in responses. Return a consistent JSON error shape (defined in PHARM-104).
 - **Config** comes from environment variables, read and validated in one place. Every new variable goes in `.env.example`.
 - **Money** is stored as integers in the smallest currency unit, never floats.
-- **Dates** are stored in UTC.
+- **Dates** are stored in UTC (`@db.Timestamptz(3)` in Prisma).
+- **Database:** use `getPrisma()` from `src/lib/prisma.ts`; never create another `PrismaClient`. Prisma names are camelCase, Postgres names snake_case (`@map` / `@@map`). Never edit a merged migration: add a new one.
+- **Prisma version:** keep `prisma` and `@prisma/client` on the same version. Prisma's npm `latest` tag can point to a release candidate, so pin versions explicitly.
 - Logging: `console.info` / `console.warn` / `console.error` only (until a logger is added). Never log passwords, tokens, prescription files or full personal data.
 
 ## Security rules (non-negotiable)
