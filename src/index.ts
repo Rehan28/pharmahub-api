@@ -8,6 +8,7 @@ import {
   disconnectPrisma,
   initPrisma,
 } from './lib/prisma.js';
+import { createShutdownHandler } from './shutdown.js';
 
 function loadConfig(): Env {
   try {
@@ -54,12 +55,17 @@ server.on('error', (error: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 
-function shutdown(signal: NodeJS.Signals): void {
-  console.info(`${signal} received, shutting down`);
-  server.close(() => {
-    void disconnectPrisma().finally(() => process.exit(0));
-  });
-}
+const shutdown = createShutdownHandler({
+  closeServer: (done) => {
+    server.close(() => {
+      done();
+    });
+  },
+  disconnect: disconnectPrisma,
+  exit: (code) => {
+    process.exit(code);
+  },
+});
 
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
