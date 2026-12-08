@@ -32,14 +32,76 @@ export function describeDatabaseTarget(databaseUrl: string): string {
   return `${url.hostname}:${url.port || '5432'}${url.pathname}`;
 }
 
+/** Network errors that reach us unwrapped, e.g. when `localhost` resolves to both ::1 and 127.0.0.1. */
+const NETWORK_ERROR_REASONS: Partial<Record<string, string>> = {
+  ECONNREFUSED: 'connection refused (nothing is listening on that host and port)',
+  ETIMEDOUT: 'connection timed out',
+  ENOTFOUND: 'host not found',
+  EHOSTUNREACH: 'host unreachable',
+  ECONNRESET: 'connection reset by the server',
+};
+
+/** The part of Prisma's `meta.driverAdapterError.cause` we read. Every field may be missing. */
+interface DriverAdapterCause {
+  kind?: unknown;
+  originalMessage?: unknown;
+  host?: unknown;
+  port?: unknown;
+}
+
+function driverAdapterCause(meta: unknown): DriverAdapterCause | undefined {
+  if (typeof meta !== 'object' || meta === null || !('driverAdapterError' in meta)) {
+    return undefined;
+  }
+  const adapterError = meta.driverAdapterError;
+  if (typeof adapterError !== 'object' || adapterError === null || !('cause' in adapterError)) {
+    return undefined;
+  }
+  const cause = adapterError.cause;
+  // Any object fits: every field of DriverAdapterCause is optional and `unknown`.
+  return typeof cause === 'object' && cause !== null ? cause : undefined;
+}
+
+/** Prisma's first line, "Invalid `prisma.$queryRaw()` invocation:", says nothing about the cause. */
+const PRISMA_HEADER = /^Invalid `[^`]*` invocation:?$/;
+
 /**
- * Turns a failed connection into one readable sentence. Prisma wraps driver errors in
- * a long multi-line message; the useful part is the driver's own text after "Message:".
+ * Turns a failed connection into one readable reason. Reads the error's structured fields
+ * (network `code`, Prisma's driver-adapter `meta`) rather than parsing Prisma's wording,
+ * which changes between versions. Never includes the password: none of these fields hold it.
  */
 export function connectionErrorReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  const driverMessage = /Message: `([^`]*)`/.exec(message)?.[1];
-  return driverMessage ?? message.trim().split(/\r?\n/).at(-1) ?? 'unknown error';
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+  const { code, meta } = error as Error & { code?: unknown; meta?: unknown };
+
+  const networkReason = typeof code === 'string' ? NETWORK_ERROR_REASONS[code] : undefined;
+  if (networkReason !== undefined) {
+    return networkReason;
+  }
+
+  const cause = driverAdapterCause(meta);
+  if (typeof cause?.originalMessage === 'string') {
+    return cause.originalMessage; // Postgres's own text, e.g. "password authentication failed for user …"
+  }
+  if (cause?.kind === 'DatabaseNotReachable') {
+    const host = typeof cause.host === 'string' ? cause.host : undefined;
+    const port = typeof cause.port === 'number' ? `:${String(cause.port)}` : '';
+    return host === undefined
+      ? "can't reach database server"
+      : `can't reach database server at ${host}${port}`;
+  }
+  if (typeof cause?.kind === 'string') {
+    return cause.kind;
+  }
+
+  const lastUsefulLine = error.message
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !PRISMA_HEADER.test(line))
+    .at(-1);
+  return lastUsefulLine ?? (typeof code === 'string' ? `unknown error (${code})` : 'unknown error');
 }
 
 /** Fails fast at startup: runs `SELECT 1` so a wrong or stopped database is caught now, not on the first request. */
