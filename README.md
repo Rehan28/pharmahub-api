@@ -74,6 +74,8 @@ After `down -v`, run `pnpm db:up`, `pnpm db:migrate` and `pnpm db:seed` again.
 
 Edit `prisma/schema.prisma`, then run `pnpm db:migrate --name <what-changed>`. Commit the new folder in
 `prisma/migrations`. Never edit a migration that has already been merged: add a new one instead.
+Outside your laptop, migrations are applied with `pnpm db:deploy`; see "Releases and migrations" in
+[CLAUDE.md](CLAUDE.md).
 
 ## Scripts
 
@@ -87,6 +89,7 @@ Edit `prisma/schema.prisma`, then run `pnpm db:migrate --name <what-changed>`. C
 | `pnpm db:up`        | Start Postgres, Redis and Adminer in Docker           |
 | `pnpm db:down`      | Stop the Docker services (data is kept)               |
 | `pnpm db:migrate`   | Create/apply Prisma migrations (development)          |
+| `pnpm db:deploy`    | Apply committed migrations only (CI and releases)     |
 | `pnpm db:seed`      | Create or update the local super admin                |
 | `pnpm db:studio`    | Open Prisma Studio to browse the data                 |
 | `pnpm build`        | Compile to `dist/`                                    |

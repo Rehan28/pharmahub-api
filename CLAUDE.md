@@ -20,19 +20,20 @@ seller. See `docs/scope.md` for what's in and out of scope and `docs/backlog.md`
 
 ## Commands
 
-| Command                             | Does                                                             |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `pnpm install`                      | Install dependencies. CI uses `--frozen-lockfile`.               |
-| `pnpm dev`                          | Run `src/index.ts` with reload on save. Loads `.env` if present. |
-| `pnpm typecheck`                    | `tsc --noEmit`. Must pass before every commit.                   |
-| `pnpm lint` / `pnpm lint:fix`       | ESLint. Must pass before every commit.                           |
-| `pnpm test`                         | Vitest + Supertest, once (`vitest run`). CI runs it.             |
-| `pnpm format` / `pnpm format:check` | Prettier. CI runs the check.                                     |
-| `pnpm build` / `pnpm start`         | Compile to `dist/` and run it.                                   |
-| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres, Redis, Adminer in Docker (data is kept).  |
-| `pnpm db:migrate`                   | `prisma migrate dev`: create and apply migrations locally.       |
-| `pnpm db:seed`                      | Upsert the local super admin from `SEED_SUPER_ADMIN_*`.          |
-| `pnpm db:studio`                    | Prisma Studio.                                                   |
+| Command                             | Does                                                              |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| `pnpm install`                      | Install dependencies. CI uses `--frozen-lockfile`.                |
+| `pnpm dev`                          | Run `src/index.ts` with reload on save. Loads `.env` if present.  |
+| `pnpm typecheck`                    | `tsc --noEmit`. Must pass before every commit.                    |
+| `pnpm lint` / `pnpm lint:fix`       | ESLint. Must pass before every commit.                            |
+| `pnpm test`                         | Vitest + Supertest, once (`vitest run`). CI runs it.              |
+| `pnpm format` / `pnpm format:check` | Prettier. CI runs the check.                                      |
+| `pnpm build` / `pnpm start`         | Compile to `dist/` and run it.                                    |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop Postgres, Redis, Adminer in Docker (data is kept).   |
+| `pnpm db:migrate`                   | `prisma migrate dev`: create and apply migrations locally.        |
+| `pnpm db:deploy`                    | `prisma migrate deploy`: apply committed migrations, never reset. |
+| `pnpm db:seed`                      | Upsert the local super admin from `SEED_SUPER_ADMIN_*`.           |
+| `pnpm db:studio`                    | Prisma Studio.                                                    |
 
 Before saying work is done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` and report the result.
 
@@ -63,6 +64,21 @@ The detailed module structure arrives with PHARM-104. Update this section when i
 - **Database:** startup calls `initPrisma(databaseUrl)` once; everything else uses `getPrisma()` from `src/lib/prisma.ts`. Never create another `PrismaClient`. Prisma names are camelCase, Postgres names snake_case (`@map` / `@@map`). Never edit a merged migration: add a new one.
 - **Prisma version:** keep `prisma` and `@prisma/client` on the same version. Prisma's npm `latest` tag can point to a release candidate, so pin versions explicitly.
 - Logging: `console.info` / `console.warn` / `console.error` only (until a logger is added). Never log passwords, tokens, prescription files or full personal data.
+
+## Releases and migrations
+
+- **`db:migrate` (`migrate dev`) is for laptops only.** It can offer to reset the database when it
+  detects drift. Never run it against CI, staging or production.
+- **`db:deploy` (`migrate deploy`) is the release command.** It applies committed migrations in order
+  and never resets. CI runs it against a fresh Postgres on every PR.
+- **Run it once per release, as its own step** (a release job or init container), before the new app
+  version starts. Never on app startup: replicas starting together would race.
+- **The Prisma CLI is a devDependency,** so the release step runs from the build image (or a small
+  migrate image), not the runtime image. A production-only install (`pnpm install --prod`) skips
+  `prisma generate`: the compiled client is already in `dist/generated/prisma`.
+- **Rollback = redeploy the previous app version on the new schema.** Prisma has no down migrations.
+  So every migration must work with the app version still running: expand (add the new column or
+  table) → migrate the code and data → contract (drop the old column) in a later release.
 
 ## Security rules (non-negotiable)
 
