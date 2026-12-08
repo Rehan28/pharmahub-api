@@ -10,6 +10,8 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    // Run by `prisma db seed` (pnpm db:seed).
+    seed: 'tsx prisma/seed.ts',
   },
   // Only set when present: `prisma generate` runs on every `pnpm install` (postinstall),
   // including a fresh clone with no .env yet, and it doesn't need a database.
