@@ -94,15 +94,27 @@ describe('docker-compose.yml', () => {
     expect(service('redis').healthcheck?.test.join(' ')).toContain('ping');
   });
 
-  it('refuses to start postgres without credentials instead of using empty ones', () => {
-    const emptyEnvFile = join(mkdtempSync(join(tmpdir(), 'pharmahub-compose-')), '.env');
-    writeFileSync(emptyEnvFile, '');
+  // One variable missing at a time: some Compose versions list every missing variable,
+  // others stop at the first one, so a single run can't check all three everywhere.
+  const credentials = {
+    POSTGRES_USER: 'pharmahub',
+    POSTGRES_PASSWORD: 'pharmahub_local_dev',
+    POSTGRES_DB: 'pharmahub',
+  };
 
-    const result = composeConfig(emptyEnvFile);
+  it.each(Object.keys(credentials))(
+    'refuses to start postgres without %s instead of using an empty value',
+    (missing) => {
+      const lines = Object.entries(credentials)
+        .filter(([name]) => name !== missing)
+        .map(([name, value]) => `${name}=${value}`);
+      const envFile = join(mkdtempSync(join(tmpdir(), 'pharmahub-compose-')), '.env');
+      writeFileSync(envFile, `${lines.join('\n')}\n`);
 
-    expect(result.status).not.toBe(0);
-    for (const name of ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB']) {
-      expect(result.stderr).toContain(`Set ${name} in .env`);
-    }
-  });
+      const result = composeConfig(envFile);
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(`Set ${missing} in .env`);
+    },
+  );
 });
