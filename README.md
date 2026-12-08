@@ -70,7 +70,10 @@ REST API for **PharmaHub**, an online pharmacy for consumers (B2C) and businesse
 | `pnpm db:down`           | Stops and removes the containers. **Your data is kept** (volumes). |
 | `docker compose down -v` | Also deletes the volumes: **all local data is gone**.              |
 
-After `down -v`, run `pnpm db:up`, `pnpm db:migrate` and `pnpm db:seed` again.
+The data lives in two Docker volumes, `pharmahub_pgdata` (Postgres) and `pharmahub_redisdata`
+(Redis): Compose prefixes them with the project name `pharmahub`. `docker volume ls` shows them,
+and these are exactly what `down -v` deletes. After `down -v`, run `pnpm db:up`, `pnpm db:migrate`
+and `pnpm db:seed` again.
 
 ### Changing the database schema
 
