@@ -1,19 +1,46 @@
 import { createApp } from './app.js';
-import { readPort } from './config.js';
+import { ConfigError, loadEnv } from './config/env.js';
+import type { Env } from './config/env.js';
+import {
+  checkDatabaseConnection,
+  connectionErrorReason,
+  describeDatabaseTarget,
+  disconnectPrisma,
+  initPrisma,
+} from './lib/prisma.js';
+import { createShutdownHandler } from './shutdown.js';
 
-function loadPort(): number {
+function loadConfig(): Env {
   try {
-    return readPort();
+    return loadEnv();
   } catch (error) {
-    // A bad .env value is a user mistake, not a crash: print one clear line, no stack trace.
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`Invalid configuration: ${message}`);
-    process.exit(1);
+    if (error instanceof ConfigError) {
+      // A bad .env value is a user mistake, not a crash: one clear line per problem, no stack trace.
+      for (const issue of error.issues) {
+        console.error(`Invalid configuration: ${issue}`);
+      }
+      process.exit(1);
+    }
+    throw error;
   }
 }
 
-const port = loadPort();
-const server = createApp().listen(port);
+const { port, databaseUrl } = loadConfig();
+initPrisma(databaseUrl);
+
+try {
+  await checkDatabaseConnection();
+} catch (error) {
+  // Never print DATABASE_URL itself: it contains the password.
+  console.error(
+    `Cannot connect to the database at ${describeDatabaseTarget(databaseUrl)}: ${connectionErrorReason(error)}. ` +
+      'Is Postgres running (pnpm db:up) and does DATABASE_URL match .env?',
+  );
+  await disconnectPrisma();
+  process.exit(1);
+}
+
+const server = createApp({ checkDatabase: checkDatabaseConnection }).listen(port);
 
 server.on('listening', () => {
   console.info(`pharmahub-api listening on http://localhost:${String(port)}`);
@@ -28,12 +55,17 @@ server.on('error', (error: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 
-function shutdown(signal: NodeJS.Signals): void {
-  console.info(`${signal} received, shutting down`);
-  server.close(() => {
-    process.exit(0);
-  });
-}
+const shutdown = createShutdownHandler({
+  closeServer: (done) => {
+    server.close(() => {
+      done();
+    });
+  },
+  disconnect: disconnectPrisma,
+  exit: (code) => {
+    process.exit(code);
+  },
+});
 
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

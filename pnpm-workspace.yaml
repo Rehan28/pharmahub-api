@@ -1,2 +1,5 @@
 allowBuilds:
   esbuild: true
+  # Official Prisma packages: their install step fetches the schema engine used by `prisma migrate`.
+  '@prisma/engines': true
+  prisma: true

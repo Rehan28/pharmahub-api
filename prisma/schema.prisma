@@ -1,0 +1,46 @@
+// PharmaHub database schema. The connection URL lives in prisma.config.ts (from DATABASE_URL).
+// Conventions: camelCase in TypeScript, snake_case in Postgres (@map / @@map),
+// times stored as timestamptz (UTC). Never edit a migration after it is merged: add a new one.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  // NodeNext ESM requires relative imports to end in .js (see CLAUDE.md).
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Who a user is to PharmaHub. PharmaHub is the only seller, so there are no shop roles.
+enum Role {
+  CUSTOMER        @map("customer")
+  WHOLESALE_BUYER @map("wholesale_buyer")
+  ADMIN           @map("admin")
+  SUPER_ADMIN     @map("super_admin")
+
+  @@map("role")
+}
+
+model User {
+  /// Random UUID, so ids can't be guessed by counting (helps against IDOR).
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Lowercase only: write it through normalizeEmail() (src/lib/email.ts). The database
+  /// enforces it with CHECK (email = lower(email)), added by hand in migration
+  /// users_email_lowercase (Prisma can't express CHECK constraints in the schema).
+  email        String   @unique
+  /// Optional. Unique when set; Postgres allows many rows with NULL in a unique column.
+  phone        String?  @unique
+  /// bcrypt hash only. The plain password is never stored.
+  passwordHash String   @map("password_hash")
+  role         Role     @default(CUSTOMER)
+  /// false = disabled by an admin (US-25): the account can't sign in, but its orders stay.
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
