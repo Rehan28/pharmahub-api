@@ -35,7 +35,7 @@ Before saying work is done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 ## Layout
 
 ```
-src/        application code (app.ts builds the app, index.ts starts it, config.ts reads env)
+src/        application code (app.ts builds the app, index.ts starts it, config/env.ts loads and validates env)
 prisma/     Prisma schema and migrations (PHARM-102)
 tests/      automated tests: Vitest + Supertest (runner added in PHARM-101; RBAC tests in PHARM-106)
 docs/       scope, backlog, sprint plans, ERD

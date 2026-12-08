@@ -18,14 +18,28 @@ function startWithEnv(env: Record<string, string>) {
   });
 }
 
+const VALID_DATABASE_URL = 'postgresql://pharmahub:secret@localhost:5432/pharmahub';
+
 describe('startup with invalid configuration', () => {
   it('exits with code 1 and a one-line error, without a stack trace', () => {
-    const result = startWithEnv({ PORT: '3e3' });
+    const result = startWithEnv({ PORT: '3e3', DATABASE_URL: VALID_DATABASE_URL });
     const stderrLines = result.stderr.trim().split(/\r?\n/);
 
     expect(result.status).toBe(1);
     expect(stderrLines).toEqual([
       'Invalid configuration: PORT must be an integer between 1 and 65535, got "3e3"',
+    ]);
+  }, 30_000);
+
+  // DATABASE_URL is set to "" rather than left out: dotenv never overwrites a variable that
+  // already exists, so a developer's local .env can't fill it in and hide the failure.
+  it('fails fast with a clear error when DATABASE_URL is missing', () => {
+    const result = startWithEnv({ PORT: '3000', DATABASE_URL: '' });
+    const stderrLines = result.stderr.trim().split(/\r?\n/);
+
+    expect(result.status).toBe(1);
+    expect(stderrLines).toEqual([
+      'Invalid configuration: DATABASE_URL is required. Copy .env.example to .env and set it.',
     ]);
   }, 30_000);
 });

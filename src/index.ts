@@ -1,18 +1,24 @@
 import { createApp } from './app.js';
-import { readPort } from './config.js';
+import { ConfigError, loadEnv } from './config/env.js';
+import type { Env } from './config/env.js';
 
-function loadPort(): number {
+function loadConfig(): Env {
   try {
-    return readPort();
+    return loadEnv();
   } catch (error) {
-    // A bad .env value is a user mistake, not a crash: print one clear line, no stack trace.
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`Invalid configuration: ${message}`);
-    process.exit(1);
+    if (error instanceof ConfigError) {
+      // A bad .env value is a user mistake, not a crash: one clear line per problem, no stack trace.
+      for (const issue of error.issues) {
+        console.error(`Invalid configuration: ${issue}`);
+      }
+      process.exit(1);
+    }
+    throw error;
   }
 }
 
-const port = loadPort();
+const { port } = loadConfig();
+
 const server = createApp().listen(port);
 
 server.on('listening', () => {
