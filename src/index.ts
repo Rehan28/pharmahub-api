@@ -39,7 +39,7 @@ try {
   process.exit(1);
 }
 
-const server = createApp().listen(port);
+const server = createApp({ checkDatabase: checkDatabaseConnection }).listen(port);
 
 server.on('listening', () => {
   console.info(`pharmahub-api listening on http://localhost:${String(port)}`);

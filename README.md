@@ -52,7 +52,9 @@ REST API for **PharmaHub**, an online pharmacy for consumers (B2C) and businesse
    pnpm dev
    ```
 
-   Check it: `curl http://localhost:3000/health` returns `{"status":"ok"}`. If `DATABASE_URL` is
+   Check it: `curl http://localhost:3000/health` returns `{"status":"ok"}` (the process is alive), and
+   `curl http://localhost:3000/ready` returns `{"status":"ready"}`, or 503 `{"status":"unavailable"}`
+   while the database can't be reached. If `DATABASE_URL` is
    missing or Postgres isn't reachable, the API stops at startup with a one-line error saying why.
 
 ### Look at the data
