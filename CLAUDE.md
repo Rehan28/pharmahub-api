@@ -40,8 +40,9 @@ Before saying work is done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 
 ```
 src/        application code (app.ts builds the app, index.ts starts it, config/env.ts loads and validates env)
-src/lib/    shared helpers: prisma.ts (the single PrismaClient), password.ts (bcrypt hashing)
+src/lib/    shared helpers: prisma.ts (the single PrismaClient), password.ts (bcrypt), email.ts (normalizeEmail)
 src/generated/  Prisma client, built by `prisma generate` on install. Gitignored: never edit or commit
+scripts/    plain-JS tooling scripts (postinstall.mjs runs prisma generate, skipped in production installs)
 prisma/     schema.prisma, migrations/ (committed), seed.ts; config in prisma.config.ts at the root
 tests/      automated tests: Vitest + Supertest (runner added in PHARM-101; RBAC tests in PHARM-106)
 docs/       scope, backlog, sprint plans, ERD
