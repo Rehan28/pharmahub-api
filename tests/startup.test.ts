@@ -68,4 +68,24 @@ describe('startup when the database is unreachable', () => {
     },
     30_000,
   );
+
+  // 10.255.255.1 is a private address nobody answers on: packets are dropped rather than
+  // refused, so only our connect timeout can end the wait. Without it this child process
+  // would still be waiting when spawnSync kills it at 20 s (status null, not 1).
+  it('gives up on a host that never answers, instead of hanging', () => {
+    const started = Date.now();
+    const result = startWithEnv({
+      PORT: '3000',
+      DATABASE_URL: 'postgresql://pharmahub:Sup3rS3cret@10.255.255.1:5432/pharmahub',
+    });
+    const stderrLines = result.stderr.trim().split(/\r?\n/);
+
+    expect(result.status, 'process was killed: the connect timeout did not fire').toBe(1);
+    expect(Date.now() - started).toBeLessThan(20_000);
+    expect(stderrLines).toHaveLength(1);
+    expect(stderrLines[0]).toContain(
+      'Cannot connect to the database at 10.255.255.1:5432/pharmahub: ',
+    );
+    expect(result.stderr).not.toContain('Sup3rS3cret');
+  }, 30_000);
 });

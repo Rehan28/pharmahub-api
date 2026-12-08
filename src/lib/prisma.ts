@@ -3,6 +3,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { loadEnv } from '../config/env.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 
+/**
+ * How long to wait for Postgres to accept a connection. pg's default is 0 (wait forever),
+ * so an unreachable host would hang until the OS gives up: about 20 s on Windows and
+ * around 2 minutes on Linux. Fail fast instead.
+ */
+export const DB_CONNECT_TIMEOUT_MS = 5_000;
+
 let prisma: PrismaClient | undefined;
 
 /**
@@ -12,7 +19,10 @@ let prisma: PrismaClient | undefined;
  */
 export function getPrisma(): PrismaClient {
   prisma ??= new PrismaClient({
-    adapter: new PrismaPg({ connectionString: loadEnv().databaseUrl }),
+    adapter: new PrismaPg({
+      connectionString: loadEnv().databaseUrl,
+      connectionTimeoutMillis: DB_CONNECT_TIMEOUT_MS,
+    }),
   });
   return prisma;
 }
